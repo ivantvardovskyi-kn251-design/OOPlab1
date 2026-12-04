@@ -1,0 +1,49 @@
+#include <windows.h>
+
+class TimerForm {
+    int Width = 400, Height = 250, DirW = 40, DirH = 25, TitleIndex = 0;
+    const wchar_t* Titles[3] = {L"Перший заголовок", L"Другий заголовок", L"Третій заголовок"};
+
+    static LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+        TimerForm* f = (TimerForm*)GetWindowLongPtrW(h, GWLP_USERDATA);
+        if (msg == WM_TIMER && f) {
+            if (wp == 1) {  // таймер 1: ширина від 400 до 800
+                f->Width += f->DirW;
+                if (f->Width >= 800 || f->Width <= 400) f->DirW = -f->DirW;
+            } else if (wp == 2) {  // таймер 2: висота від 250 до 500
+                f->Height += f->DirH;
+                if (f->Height >= 500 || f->Height <= 250) f->DirH = -f->DirH;
+            } else {  // таймер 3: наступний заголовок
+                f->TitleIndex = (f->TitleIndex + 1) % 3;
+                SetWindowTextW(h, f->Titles[f->TitleIndex]);
+            }
+            SetWindowPos(h, nullptr, 0, 0, f->Width, f->Height, SWP_NOMOVE | SWP_NOZORDER);
+            return 0;
+        }
+        if (msg == WM_DESTROY) PostQuitMessage(0);
+        return DefWindowProcW(h, msg, wp, lp);
+    }
+
+public:
+    TimerForm(HINSTANCE inst) {
+        WNDCLASSW wc = {};
+        wc.lpfnWndProc = WndProc;
+        wc.hInstance = inst;
+        wc.lpszClassName = L"TimerForm";
+        wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+        RegisterClassW(&wc);
+        HWND h = CreateWindowW(L"TimerForm", Titles[0], WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                               100, 100, Width, Height, nullptr, nullptr, inst, nullptr);
+        SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)this);
+        SetTimer(h, 1, 700, nullptr);
+        SetTimer(h, 2, 1100, nullptr);
+        SetTimer(h, 3, 1500, nullptr);
+    }
+};
+
+int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
+    TimerForm form(inst);
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0)) DispatchMessageW(&msg);
+    return 0;
+}
